@@ -27,3 +27,7 @@ Thumbs.db
 *.log
 EOF
 
+
+# Generated plots
+examples/*.png
+reports/*.png
