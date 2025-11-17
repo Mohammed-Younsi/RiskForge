@@ -43,6 +43,9 @@ def simulate_poisson_trajectory(
     risk_counts = {r: np.zeros(horizon + 1, dtype=int) for r in risk_names}
 
     for t in range(horizon):
+        # cost accrued during this period only
+        period_cost = 0.0
+
         for r in risk_names:
             lam = params[r].intensity
             n_events = rng.poisson(lam)
@@ -52,15 +55,16 @@ def simulate_poisson_trajectory(
             if len(cost_series) > 0 and n_events > 0:
                 idx = rng.integers(0, len(cost_series), size=n_events)
                 costs = cost_series.iloc[idx].to_numpy()
+                period_cost += float(costs.sum())
             else:
                 costs = np.zeros(0)
 
+            # Update cumulative event counts for this risk
             risk_counts[r][t + 1] = risk_counts[r][t] + n_events
-            cumulative_cost[t + 1] += cumulative_cost[t] + costs.sum()
 
-        # carry forward cumulative cost if no updates
-        if cumulative_cost[t + 1] == 0:
-            cumulative_cost[t + 1] = cumulative_cost[t]
+        # After processing all risks, update cumulative cost once
+        cumulative_cost[t + 1] = cumulative_cost[t] + period_cost
+
 
     return TrajectoryResult(times=times, cumulative_cost=cumulative_cost, risk_counts=risk_counts)
 
